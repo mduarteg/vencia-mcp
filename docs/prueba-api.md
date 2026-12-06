@@ -1,0 +1,38 @@
+# Verificación de la API de pey
+
+Notas de lo que confirmamos de la API de pey antes de construir sobre ella. Fuente principal: `https://docs.pey.mx/openapi.json` (versión `2026-10-20`) y las páginas de docs.pey.mx. Si algo aquí difiere de la spec, manda la spec.
+
+## Webhooks (T03, leído el 5 de diciembre de 2026)
+
+**Cómo se registra la URL y de dónde sale el secreto** ([Set Up Webhooks](https://docs.pey.mx/docs/tutorials/getting-started/set-up-webhooks/)):
+
+- El webhook se configura **en el portal**, no por API: sección *Developer* → ícono de engrane de la API key → se pega la URL → **"Create Webhook"**.
+- El webhook está ligado a la API key, y **cada API key tiene un solo webhook**.
+- Al crearlo, el portal muestra el **secreto del webhook** (formato Standard Webhooks, `whsec_…`). Va en la variable `PEY_WEBHOOK_SECRET` del servidor, nunca en el repo.
+- El secreto se puede **rotar** en el mismo lugar (engrane de la API key). Al rotarlo hay que actualizar la variable y redesplegar.
+- El historial de entregas (payload enviado, respuesta y reintentos) está en el portal: engrane de la API key → **"Webhook Logs"**.
+
+**Firma** ([Webhooks](https://docs.pey.mx/docs/webhooks/introduction/)):
+
+- pey firma con [Standard Webhooks](https://www.standardwebhooks.com/): headers `webhook-id`, `webhook-timestamp` y `webhook-signature` (`v1,<base64>`), HMAC-SHA256 sobre `"{id}.{timestamp}.{body crudo}"`.
+- `webhook-id` es la llave de idempotencia que recomienda la doc.
+- VencIA verifica con la librería `standardwebhooks` sobre el body crudo, antes de parsear el JSON. Rechaza con 401 una firma inválida, headers faltantes o un timestamp con más de 5 minutos de diferencia.
+
+**Eventos que usa VencIA:**
+
+| Evento | Campos clave |
+|---|---|
+| `codi.qr.payment_received` | `amount` (MXN), `codiQrId`, `transactionId`, `numRef`, `datePaid` (unix, segundos), `metadata.externalMetadata` |
+| `codi.pn.payment_received` | igual, sin `codiQrId` |
+
+Otros eventos (por ejemplo, `payment_link.status_updated`) se guardan y se responden con 200, pero no mueven el libro.
+
+**Lo que la doc no dice (pendiente de confirmar en T04):**
+
+- La spec OpenAPI no trae sección `webhooks`; los payloads solo están en las páginas de la doc.
+- No está documentada la **política de reintentos** (cuántas veces, cada cuánto ni qué respuestas cuentan como fallo). VencIA responde 500 solo cuando falla al procesar, para que pey reintente, y 200 en todo lo demás.
+- No sabemos si `codiQrId` es el mismo `id` que devuelve `POST /codi/qr`. La doc lo llama "IDC asignado por Banxico". T04 lo confirma.
+
+## Prueba con dinero real (T04)
+
+_Pendiente._
