@@ -41,27 +41,26 @@ export function verifyPeyWebhook(rawBody: string, headers: Headers, secret: stri
 
 const scalarId = z.union([z.string(), z.number()]).transform((v) => String(v));
 
+// Only what the ledger reads is required; everything else stays in raw_json (looseObject).
+// No real delivery has been seen yet, so optional fields also accept null.
 const metadataSchema = z
   .looseObject({
-    externalMetadata: z.record(z.string(), z.unknown()).optional(),
+    externalMetadata: z.record(z.string(), z.unknown()).nullish(),
   })
-  .optional();
+  .nullish();
 
 const basePaymentSchema = {
   amount: z.number().positive(),
-  apiKeyId: z.string().optional(),
-  bankAccountId: z.string().optional(),
-  concept: z.string().optional(),
   datePaid: z.number().int().positive(),
   metadata: metadataSchema,
-  numRef: scalarId.optional(),
+  numRef: scalarId.nullish(),
   transactionId: z.string().min(1),
 };
 
 export const qrPaymentReceivedSchema = z.looseObject({
   ...basePaymentSchema,
   type: z.literal("codi.qr.payment_received"),
-  codiQrId: z.string().min(1),
+  codiQrId: z.string().nullish(),
 });
 
 export const pushPaymentReceivedSchema = z.looseObject({

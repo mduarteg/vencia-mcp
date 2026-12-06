@@ -332,6 +332,22 @@ describe("POST /api/pey/webhook: matching fallbacks", () => {
     expect(orphan[0]).toMatchObject({ jobId: null, kind: "ORPHAN" });
   });
 
+  it("still records a QR payment with null optional fields and no codiQrId", async () => {
+    const job = await seedJob({ peyQrId: "OTHER", numRef: null });
+    const { codiQrId: _omit, bankAccountId: _b, ...rest } = QR_DOC_EXAMPLE;
+    void _omit;
+    void _b;
+    const payload = { ...rest, concept: null, numRef: null, metadata: { externalMetadata: { job_id: job.id } } };
+    const res = await handler()(signedRequest(payload));
+    expect(await res.json()).toEqual({ ok: true, status: "recorded" });
+    const [p] = await db.select().from(payments);
+    expect(p).toMatchObject({ jobId: job.id, kind: "DEPOSIT" });
+
+    await handler()(signedRequest({ ...rest, transactionId: "01TXNULLMETA00000000000000", metadata: null, numRef: null }));
+    const orphan = await db.select().from(payments).where(eq(payments.peyTransactionId, "01TXNULLMETA00000000000000"));
+    expect(orphan[0]).toMatchObject({ jobId: null, kind: "ORPHAN" });
+  });
+
   it("records a QR payment that matches nothing as an orphan", async () => {
     const res = await handler()(signedRequest({ ...QR_DOC_EXAMPLE, metadata: { externalMetadata: {} } }));
     expect(res.status).toBe(200);

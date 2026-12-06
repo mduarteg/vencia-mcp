@@ -62,8 +62,10 @@ export async function matchPayment(db: Db, event: PaymentReceivedEvent, deps: We
     return { jobId: null, pushChargeId: null, matchedBy: "none" };
   }
 
-  const byQr = await findJobIdBy(db, eq(jobs.peyQrId, event.codiQrId));
-  if (byQr !== null) return { jobId: byQr, pushChargeId: null, matchedBy: "codi_qr_id" };
+  if (event.codiQrId) {
+    const byQr = await findJobIdBy(db, eq(jobs.peyQrId, event.codiQrId));
+    if (byQr !== null) return { jobId: byQr, pushChargeId: null, matchedBy: "codi_qr_id" };
+  }
 
   if (deps.lookupPayableId) {
     let payableId: string | undefined;

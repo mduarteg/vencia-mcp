@@ -30,7 +30,7 @@ Otros eventos (por ejemplo, `payment_link.status_updated`) se guardan y se respo
 **Lo que la doc no dice (pendiente de confirmar en T04):**
 
 - La spec OpenAPI no trae sección `webhooks`; los payloads solo están en las páginas de la doc.
-- No está documentada la **política de reintentos** (cuántas veces, cada cuánto ni qué respuestas cuentan como fallo). VencIA responde 500 solo cuando falla al procesar, para que pey reintente, y 200 en todo lo demás.
+- No está documentada la **política de reintentos** (cuántas veces, cada cuánto ni qué respuestas cuentan como fallo). VencIA responde 401 si la firma no es válida, 400 si el body no es JSON y 500 si falta `PEY_WEBHOOK_SECRET` o si falla al procesar (para que pey reintente). Todo lo demás, duplicados y eventos que no mueven el libro incluidos, recibe 200. Un pago con payload malformado también recibe 200, y el motivo queda en `webhook_events.error` para el cierre del día.
 - No sabemos si `codiQrId` es el mismo `id` que devuelve `POST /codi/qr`. La doc lo llama "IDC asignado por Banxico". T04 lo confirma.
 
 ## Prueba con dinero real (T04)
