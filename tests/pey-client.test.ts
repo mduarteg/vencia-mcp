@@ -259,6 +259,24 @@ describe("listTransactions", () => {
   });
 });
 
+describe("listQrTransactions", () => {
+  it("pages through one QR's payments", async () => {
+    const { client, call } = setup(
+      json(200, { items: [tx("a", 0.01)], nextToken: "n1" }),
+      json(200, { items: [tx("b", 0.01)] }),
+    );
+    const items = await client.listQrTransactions("AB12CD34EF");
+    expect(items.map((t) => t.id)).toEqual(["a", "b"]);
+    expect(call(0).url).toBe("https://api.pey.mx/transaction/codi/qr/AB12CD34EF");
+    expect(call(1).url).toBe("https://api.pey.mx/transaction/codi/qr/AB12CD34EF?nextToken=n1");
+  });
+
+  it("requires a QR id", () => {
+    const { client } = setup();
+    expect(() => client.listQrTransactions("")).toThrow(PeyValidationError);
+  });
+});
+
 describe("bankAccountId", () => {
   it("rejects a non-ULID default account (e.g. the portal's user UUID)", () => {
     expect(() =>

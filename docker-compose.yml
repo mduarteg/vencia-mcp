@@ -1,0 +1,39 @@
+# Production stack for Dokploy: the app and its own Postgres (not shared with other projects).
+# Secrets come from the Dokploy environment, never from the repo.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://vencia:${POSTGRES_PASSWORD}@db:5432/vencia
+      PEY_API_KEY: ${PEY_API_KEY}
+      PEY_WEBHOOK_SECRET: ${PEY_WEBHOOK_SECRET}
+      PEY_BANK_ACCOUNT_ID: ${PEY_BANK_ACCOUNT_ID:-}
+      PEY_WEBHOOK_PROBE_LOG: ${PEY_WEBHOOK_PROBE_LOG:-0}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:-}
+      JUDGE_PASSWORD: ${JUDGE_PASSWORD:-}
+      JUDGE_PHONE_ALLOWLIST: ${JUDGE_PHONE_ALLOWLIST:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "3000"
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vencia
+      POSTGRES_DB: vencia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - vencia-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vencia -d vencia"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  vencia-db:

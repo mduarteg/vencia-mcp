@@ -86,3 +86,38 @@ export function jobIdFromMetadata(event: PaymentReceivedEvent): number | null {
   const n = typeof raw === "number" ? raw : typeof raw === "string" && /^[0-9]+$/.test(raw) ? Number(raw) : NaN;
   return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
+
+// ---------- probe logging (T04) ----------
+
+/** Fields VencIA itself sets or pey assigns: safe to log. Payer data in metadata is never included. */
+const IDENTITY_FIELDS = ["type", "codiQrId", "transactionId", "numRef", "datePaid", "amount", "concept"] as const;
+
+function shapeOf(value: unknown, path: string, out: Record<string, string>, depth: number): void {
+  if (value === null) {
+    out[path] = "null";
+  } else if (Array.isArray(value)) {
+    out[path] = `array(${value.length})`;
+  } else if (typeof value === "object") {
+    if (depth >= 3) {
+      out[path] = "object";
+      return;
+    }
+    for (const [k, v] of Object.entries(value)) shapeOf(v, path ? `${path}.${k}` : k, out, depth + 1);
+  } else {
+    out[path] = typeof value;
+  }
+}
+
+/**
+ * Summary of a payment webhook for the T04 probe: field paths with their types (no values),
+ * plus the identity fields and our own externalMetadata. Logged only when PEY_WEBHOOK_PROBE_LOG=1.
+ */
+export function describeWebhookForProbe(webhookId: string, body: unknown): string {
+  const shape: Record<string, string> = {};
+  shapeOf(body, "", shape, 0);
+  const obj = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+  const identity: Record<string, unknown> = {};
+  for (const f of IDENTITY_FIELDS) if (f in obj) identity[f] = obj[f];
+  const meta = obj.metadata as { externalMetadata?: unknown } | null | undefined;
+  return JSON.stringify({ probe: "pey-webhook", webhookId, identity, externalMetadata: meta?.externalMetadata, shape });
+}

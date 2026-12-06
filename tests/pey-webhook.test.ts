@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import * as schema from "@/lib/db/schema";
 import { clients, jobs, payments, pushCharges, webhookEvents } from "@/lib/db/schema";
 import { createPeyWebhookHandler, type Db, type WebhookDeps } from "@/lib/payments/webhook";
+import { describeWebhookForProbe } from "@/lib/pey/webhook";
 
 const SECRET = `whsec_${Buffer.from("vencia-test-secret-not-real-0001").toString("base64")}`;
 
@@ -372,5 +373,25 @@ describe("POST /api/pey/webhook: other events", () => {
     const [ev] = await db.select().from(webhookEvents);
     expect(ev.error).toMatch(/amount/);
     expect((await counts()).payments).toBe(0);
+  });
+});
+
+describe("describeWebhookForProbe", () => {
+  it("logs ids, our own metadata and field types, never payer values", () => {
+    const line = describeWebhookForProbe("msg_1", {
+      type: "codi.qr.payment_received",
+      codiQrId: "QR1",
+      transactionId: "T1",
+      numRef: "1234567",
+      amount: 0.01,
+      metadata: { externalMetadata: { job_id: 7 }, payerName: "Persona Ficticia", payerAccount: "000000000000000000" },
+    });
+    expect(line).not.toContain("Persona Ficticia");
+    expect(line).not.toContain("000000000000000000");
+    const parsed = JSON.parse(line);
+    expect(parsed.identity).toMatchObject({ codiQrId: "QR1", transactionId: "T1", numRef: "1234567" });
+    expect(parsed.externalMetadata).toEqual({ job_id: 7 });
+    expect(parsed.shape["metadata.payerName"]).toBe("string");
+    expect(parsed.shape["metadata.externalMetadata.job_id"]).toBe("number");
   });
 });

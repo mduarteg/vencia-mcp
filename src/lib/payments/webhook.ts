@@ -16,6 +16,7 @@ import { jobs, payments, pushCharges, webhookEvents } from "@/lib/db/schema";
 import { applyPayment, type IncomingPayment, type LedgerJob } from "@/lib/ledger";
 import { mxnToCents } from "@/lib/pey/client";
 import {
+  describeWebhookForProbe,
   jobIdFromMetadata,
   PAYMENT_EVENT_TYPES,
   paymentReceivedSchema,
@@ -283,6 +284,9 @@ export function createPeyWebhookHandler(opts: WebhookHandlerOptions) {
       body = JSON.parse(rawBody);
     } catch {
       return json(400, { error: "body is not JSON" });
+    }
+    if (process.env.PEY_WEBHOOK_PROBE_LOG === "1") {
+      console.log(describeWebhookForProbe(verified.webhookId, body));
     }
 
     try {

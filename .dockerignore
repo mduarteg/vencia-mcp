@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.env*
+!.env.example
+PLAN.md
+CLAUDE.md
+docs/privado
+.claude
+tests
+coverage
+*.tsbuildinfo

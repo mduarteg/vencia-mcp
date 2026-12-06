@@ -255,6 +255,22 @@ export function createPeyClient(opts: PeyClientOptions) {
     }
   }
 
+  async function paginate(path: string, label: string, maxPages = MAX_TRANSACTION_PAGES): Promise<PeyTransaction[]> {
+    const items: PeyTransaction[] = [];
+    const seen = new Set<string>();
+    let token: string | null | undefined;
+    for (let page = 0; page < maxPages; page++) {
+      const qs = token ? `?nextToken=${encodeURIComponent(token)}` : "";
+      const res = await request("GET", `${path}${qs}`, transactionPageSchema);
+      items.push(...res.items);
+      token = res.nextToken;
+      if (!token) return items;
+      if (seen.has(token)) throw new PeyResponseError(`${label}: pey returned a repeated nextToken`);
+      seen.add(token);
+    }
+    throw new PeyResponseError(`${label}: more than ${maxPages} pages`);
+  }
+
   return {
     /** POST /codi/qr — creates a CoDi QR. It can be paid many times until it expires. */
     async createQr(input: CreateQrInput): Promise<CreateQrResult> {
@@ -313,21 +329,14 @@ export function createPeyClient(opts: PeyClientOptions) {
      * GET /transaction/api-key — every transaction of the API key, newest first,
      * following nextToken up to maxPages (guards against a token that never ends).
      */
-    async listTransactions(options: { maxPages?: number } = {}): Promise<PeyTransaction[]> {
-      const maxPages = options.maxPages ?? MAX_TRANSACTION_PAGES;
-      const items: PeyTransaction[] = [];
-      const seen = new Set<string>();
-      let token: string | null | undefined;
-      for (let page = 0; page < maxPages; page++) {
-        const qs = token ? `?nextToken=${encodeURIComponent(token)}` : "";
-        const res = await request("GET", `/transaction/api-key${qs}`, transactionPageSchema);
-        items.push(...res.items);
-        token = res.nextToken;
-        if (!token) return items;
-        if (seen.has(token)) throw new PeyResponseError("listTransactions: pey returned a repeated nextToken");
-        seen.add(token);
-      }
-      throw new PeyResponseError(`listTransactions: more than ${maxPages} pages`);
+    listTransactions(options: { maxPages?: number } = {}): Promise<PeyTransaction[]> {
+      return paginate("/transaction/api-key", "listTransactions", options.maxPages);
+    },
+
+    /** GET /transaction/codi/qr/{id} — payments of one QR (20 per page, newest first), following nextToken. */
+    listQrTransactions(qrId: string, options: { maxPages?: number } = {}): Promise<PeyTransaction[]> {
+      if (!qrId) throw new PeyValidationError("QR id is required");
+      return paginate(`/transaction/codi/qr/${encodeURIComponent(qrId)}`, "listQrTransactions", options.maxPages);
     },
 
     /** GET /bank-account/{id} — CoDi registration status of the receiving account. */
