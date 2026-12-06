@@ -35,4 +35,14 @@ Otros eventos (por ejemplo, `payment_link.status_updated`) se guardan y se respo
 
 ## Prueba con dinero real (T04)
 
-_Pendiente._
+**Procedimiento** (herramienta: `scripts/pey-probe.ts`):
+
+1. El webhook del portal apunta a `https://vencia.mduarteg.dev/api/pey/webhook`, desplegado con `PEY_WEBHOOK_PROBE_LOG=1`. Con esa variable, cada webhook verificado deja en el log una línea con los ids, nuestra `externalMetadata` y los **tipos** de cada campo, nunca los valores del pagador.
+2. `pnpm pey:probe qr` crea un QR con `amount: 0`, `expiration: 0`, un `numRef` aleatorio de 7 dígitos y `metadata: { job_id: <número>, probe: "t04" }`. Un valor numérico y otro de texto, para ver si los tipos sobreviven el viaje.
+3. Se paga $0.01 dos veces desde una app bancaria.
+4. `pnpm pey:probe push <teléfono>` envía un push de $0.01 con `expiration: 3600`. El teléfono no se guarda.
+5. `pnpm pey:probe check` consulta `GET /transaction/codi/qr/{id}` y `GET /transaction/{id}`, y se cruza con el log de los webhooks.
+
+La prueba cobra a la cuenta de pruebas de la doc registrada por API: las propiedades que se verifican no dependen de qué cuenta recibe el dinero.
+
+**Resultados:** _pendientes del pago real._
