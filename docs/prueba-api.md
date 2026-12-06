@@ -45,4 +45,24 @@ Otros eventos (por ejemplo, `payment_link.status_updated`) se guardan y se respo
 
 La prueba cobra a la cuenta de pruebas de la doc registrada por API: las propiedades que se verifican no dependen de qué cuenta recibe el dinero.
 
-**Resultados:** _pendientes del pago real._
+### Resultados (6 de diciembre de 2026)
+
+**QR de monto libre, pagado dos veces con $0.01 desde una app bancaria:**
+
+| Verificación | Resultado |
+|---|---|
+| (a) Llegan dos webhooks | ✅ Dos `codi.qr.payment_received`, con `webhook-id` y `transactionId` distintos, unos 3 s después de cada pago. Firma válida. |
+| (b) `codiQrId` == `id` del alta | ✅ Idéntico. El `id` es un IDC de 10 caracteres hexadecimales, no un ULID. |
+| (c) `GET /transaction/{id}` → `payableId` == `id` del alta | ✅ Con `payableType: "API_CODI_QR"`. `GET /transaction/codi/qr/{id}` lista los dos pagos. |
+| (d) `metadata.externalMetadata` completa | ✅ Llegan todas las claves, pero **los valores vuelven como texto**: se mandó `job_id: 999001` (número) y llegó `"999001"`. |
+| (e) `numRef` coincide | ✅ Igual al del alta, como texto. |
+
+**Forma real del webhook:** objeto plano, sin sobre (`type`, `amount`, `apiKeyId`, `bankAccountId`, `codiQrId`, `concept`, `datePaid`, `numRef`, `transactionId`, `metadata`). `amount` es número en MXN (`0.01`), `datePaid` es unix en segundos y `numRef` es texto. Además de `externalMetadata`, `metadata` trae datos bancarios del pagador (`clabe`, `bankCode`, `accountType`, `trackingKey`, `description`): por eso nunca se muestran ni se registran en logs.
+
+**Decisión:** se queda el diseño de **un QR de monto libre por trabajo**. La regla 7 se confirma en su orden: `codiQrId` → `payableId` → `externalMetadata.job_id` (se lee como texto o número) → `numRef`.
+
+**Push de $0.01** (`expiration: 3600`, mismo receptor): se intentó dos veces. En ambas la solicitud llegó a la app del banco del pagador, que mostró monto, concepto y destino. Al confirmarla, **el banco del pagador la rechazó** con "Operación rechazada · 0264 I62 0100 0001: verificar en movimientos del día si la operación fue realizada" y avisó que se canceló el cargo. En pey las dos transacciones siguen en `PENDING`, con `payableType: "API_CODI_PN"` y sin `payableId`, y **no llegó ningún webhook**: pey no avisa de un push rechazado.
+
+- **Consecuencia para el diseño:** un cobro push sin pago se marca `EXPIRED` cuando pasa `expires_at`, consultando `GET /transaction/{id}`. No se espera un evento de fallo.
+- **Pendiente (T11):** confirmar que el `transactionId` del webhook `codi.pn.payment_received` es el mismo que devuelve `POST /codi/pn`. Se probará con la cuenta del negocio; si vuelve a fallar, se reporta a pey con los `transactionId` de esta prueba. Mientras tanto, la asociación por `transactionId` sigue como dice la doc.
+- **Detalle visto en la app del banco:** el push sin `numRef` se muestra con referencia numérica `0`, el valor por defecto. En T05 conviene mandar `numRef` explícito.
