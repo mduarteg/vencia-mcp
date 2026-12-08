@@ -1,6 +1,7 @@
 /**
- * The six MCP tools (closed allowlist). None of them writes to the ledger or calls pey:
- * crear_trabajo and cobrar_saldo only store a proposal and return the approval link.
+ * The six MCP tools (closed allowlist). None of them writes to the ledger or to pey:
+ * crear_trabajo and cobrar_saldo only store a proposal and return the approval link, and the only
+ * pey call is cierre_del_dia's read-only GET /transaction/api-key for the reconciliation.
  * Names, descriptions and output keys are Spanish: the model reads them and shows them in the chat.
  */
 import { z } from "zod";
@@ -16,7 +17,7 @@ import { approvalUrl, jobPublicUrl } from "@/lib/config";
 import { businessDay, isIsoDate } from "@/lib/dates";
 import { formatDateTime, formatDay, formatMxn } from "@/lib/format";
 import { maskPhone } from "@/lib/jobs/service";
-import { dailyClose, findJobs, whoOwesMe, type JobView } from "@/lib/reports";
+import { dailyClose, findJobs, whoOwesMe, type DailyCloseView, type DebtorView, type JobView } from "@/lib/reports";
 import { ToolError } from "./errors";
 import { defineTool, type AnyMcpTool } from "./types";
 
@@ -304,19 +305,23 @@ const quienMeDebe = defineTool({
   name: "quien_me_debe",
   title: "¿Quién me debe?",
   description:
-    "Lista los trabajos abiertos con saldo pendiente, ordenados por fecha de entrega: cliente, saldo, días de vencido y último pago. Solo lectura.",
+    "Lista los trabajos abiertos con saldo pendiente, ordenados por fecha de entrega: cliente, estado, saldo, días de vencido y último pago. Un trabajo está vencido si su entrega ya pasó, está activo y tiene saldo; uno que aún espera el anticipo no cuenta como vencido. Solo lectura.",
   inputSchema: {},
   outputSchema: {
     total_pendiente: z.string(),
+    trabajos_vencidos: z.number(),
     deudores: z.array(
       z.object({
         trabajo_id: z.number(),
         cliente: z.string(),
         descripcion: z.string(),
+        estado: z.string(),
         saldo: z.string(),
+        saldo_centavos: z.number(),
         vence: z.string().nullable(),
         dias_vencido: z.number(),
         ultimo_pago: z.string().nullable(),
+        liga_publica: z.string(),
       }),
     ),
   },
@@ -325,14 +330,18 @@ const quienMeDebe = defineTool({
     const debtors = await whoOwesMe(ctx.db, ctx.now());
     return {
       total_pendiente: formatMxn(debtors.reduce((s, d) => s + d.balanceCents, 0)),
+      trabajos_vencidos: debtors.filter((d) => d.daysOverdue > 0).length,
       deudores: debtors.map((d) => ({
         trabajo_id: d.jobId,
         cliente: d.clientName,
         descripcion: d.description,
+        estado: STATUS_LABELS[d.status] ?? d.status,
         saldo: formatMxn(d.balanceCents),
+        saldo_centavos: d.balanceCents,
         vence: d.dueOn ? formatDay(d.dueOn) : null,
         dias_vencido: d.daysOverdue,
         ultimo_pago: d.lastPaymentAt ? formatDateTime(d.lastPaymentAt) : null,
+        liga_publica: jobPublicUrl(d.publicToken),
       })),
     };
   },
@@ -340,55 +349,225 @@ const quienMeDebe = defineTool({
     o.deudores.length === 0
       ? "Nadie te debe: no hay trabajos abiertos con saldo."
       : [
-          `Te deben ${o.total_pendiente} en ${o.deudores.length} trabajo(s):`,
+          `Te deben ${o.total_pendiente} en ${o.deudores.length} trabajo(s); ${o.trabajos_vencidos} vencido(s).`,
           ...o.deudores.map(
             (d) =>
-              `- ${d.cliente}: ${d.saldo} (trabajo ${d.trabajo_id}${d.vence ? `, entrega ${d.vence}` : ""}${d.dias_vencido > 0 ? `, ${d.dias_vencido} día(s) vencido` : ""}${d.ultimo_pago ? `, último pago ${d.ultimo_pago}` : ", sin pagos"})`,
+              `- ${d.cliente}: ${d.saldo} (trabajo ${d.trabajo_id}, ${d.estado}, ${d.vence ? `entrega ${d.vence}` : "sin fecha de entrega"}${d.dias_vencido > 0 ? `, ${d.dias_vencido} día(s) vencido` : ""}${d.ultimo_pago ? `, último pago ${d.ultimo_pago}` : ", sin pagos"})`,
           ),
         ].join("\n"),
 });
 
 // ---------- cierre_del_dia ----------
 
+function reminderMessage(d: DebtorView): string {
+  const due = d.dueOn ? (d.daysOverdue > 0 ? `, que vencía el ${formatDay(d.dueOn)}` : `, que vence hoy`) : "";
+  return `Hola, ${d.clientName}. Te recuerdo que queda un saldo de ${formatMxn(d.balanceCents)} de «${d.description}»${due}. Puedes pagarlo con CoDi aquí: ${jobPublicUrl(d.publicToken)}. ¡Gracias!`;
+}
+
+function reconciliationOutput(r: DailyCloseView["reconciliation"]) {
+  if (!r.available) {
+    return {
+      disponible: false,
+      motivo: r.reason,
+      coinciden: null,
+      faltan_en_vencia: [],
+      faltan_en_pey: [],
+      montos_distintos: [],
+      efectivo_sin_cuadrar: null,
+    };
+  }
+  return {
+    disponible: true,
+    motivo: null,
+    coinciden: r.matchedCount,
+    faltan_en_vencia: r.missingLocally.map((t) => ({
+      transaccion: t.transactionId,
+      monto: formatMxn(t.amountCents),
+      fecha: t.paidAt ? formatDateTime(t.paidAt) : null,
+    })),
+    faltan_en_pey: r.missingInPey.map((p) => ({
+      transaccion: p.peyTransactionId ?? "",
+      trabajo_id: p.jobId,
+      monto: formatMxn(p.amountCents),
+      fecha: formatDateTime(p.paidAt),
+      estado_en_pey: p.peyStatus === "PENDING" ? "pendiente" : p.peyStatus === null ? "no aparece" : p.peyStatus,
+    })),
+    montos_distintos: r.amountMismatches.map((p) => ({
+      transaccion: p.peyTransactionId ?? "",
+      trabajo_id: p.jobId,
+      monto_vencia: formatMxn(p.amountCents),
+      monto_pey: formatMxn(p.peyAmountCents),
+    })),
+    efectivo_sin_cuadrar: r.cashCount,
+  };
+}
+
+const cierreOutput = {
+  fecha: z.string(),
+  al_momento: z.string(),
+  resumen: z.string(),
+  cobrado: z.string(),
+  pagos_recibidos: z.number(),
+  cobrado_por_origen: z.record(z.string(), z.string()),
+  excedentes: z.string(),
+  excedentes_detalle: z.array(
+    z.object({ trabajo_id: z.number(), cliente: z.string(), monto: z.string(), tras_liquidar: z.boolean(), fecha: z.string() }),
+  ),
+  pagos_sin_trabajo: z.number(),
+  pagos_sin_trabajo_monto: z.string(),
+  pagos_sin_trabajo_detalle: z.array(z.object({ transaccion: z.string().nullable(), monto: z.string(), fecha: z.string() })),
+  avisos_de_pey_con_error: z.array(z.object({ webhook_id: z.string(), tipo: z.string().nullable(), detalle: z.string(), recibido: z.string() })),
+  pendiente_total: z.string(),
+  trabajos_con_saldo: z.number(),
+  trabajos_vencidos: z.number(),
+  vencidos: z.array(z.object({ trabajo_id: z.number(), cliente: z.string(), saldo: z.string(), dias_vencido: z.number() })),
+  cuadre_pey: z.object({
+    disponible: z.boolean(),
+    motivo: z.string().nullable(),
+    coinciden: z.number().nullable(),
+    faltan_en_vencia: z.array(z.object({ transaccion: z.string(), monto: z.string(), fecha: z.string().nullable() })),
+    faltan_en_pey: z.array(
+      z.object({ transaccion: z.string(), trabajo_id: z.number().nullable(), monto: z.string(), fecha: z.string(), estado_en_pey: z.string() }),
+    ),
+    montos_distintos: z.array(
+      z.object({ transaccion: z.string(), trabajo_id: z.number().nullable(), monto_vencia: z.string(), monto_pey: z.string() }),
+    ),
+    efectivo_sin_cuadrar: z.number().nullable(),
+  }),
+  recordatorios_propuestos: z.array(z.object({ trabajo_id: z.number(), cliente: z.string(), mensaje: z.string() })),
+};
+
+function closeSummary(c: DailyCloseView): string {
+  const r = c.reconciliation;
+  const diffs = r.available ? r.missingLocally.length + r.missingInPey.length + r.amountMismatches.length : 0;
+  const cuadre = !r.available
+    ? "cuadre con pey no disponible"
+    : diffs === 0
+      ? "cuadra con pey"
+      : `${diffs} diferencia(s) con pey`;
+  return [
+    `Cierre del ${formatDay(c.day)}: cobrado ${formatMxn(c.collectedCents)} en ${c.paymentCount} pago(s)`,
+    `te deben ${formatMxn(c.pendingCents)} (${c.overdue.length} vencido(s))`,
+    `excedentes ${formatMxn(c.overpaymentCents)}`,
+    `${c.orphanCount} pago(s) sin trabajo`,
+    `${cuadre}.`,
+  ].join("; ");
+}
+
 const cierreDelDia = defineTool({
   name: "cierre_del_dia",
   title: "Cierre del día",
-  description:
-    "Resumen de un día (hora de la Ciudad de México): cobrado por origen, excedentes, pagos sin trabajo, pendiente total y trabajos vencidos. Solo lectura; no envía recordatorios.",
+  description: [
+    "Cierre de un día (hora de la Ciudad de México): cobrado por origen, excedentes (incluye pagos tras liquidar), pagos sin trabajo,",
+    "lo que te deben y los trabajos vencidos (al momento de la consulta), y el cuadre contra las transacciones de pey:",
+    "pagos que pey tiene y VencIA no, pagos que VencIA tiene y pey no, y montos distintos.",
+    "Incluye recordatorios PROPUESTOS para los clientes con saldo vencido o que vence hoy: VencIA no los envía; la persona decide si los manda.",
+    "Solo lectura: consulta pey sin cambiar nada.",
+  ].join(" "),
   inputSchema: {
     fecha: isoDay.optional().describe("Día a cerrar, AAAA-MM-DD. Por defecto, hoy."),
   },
-  outputSchema: {
-    fecha: z.string(),
-    cobrado: z.string(),
-    cobrado_por_origen: z.record(z.string(), z.string()),
-    excedentes: z.string(),
-    pagos_sin_trabajo: z.number(),
-    pendiente_total: z.string(),
-    trabajos_vencidos: z.number(),
-  },
-  annotations: readOnly,
+  outputSchema: cierreOutput,
+  annotations: { ...readOnly, openWorldHint: true },
   async run(input, ctx) {
-    const day = input.fecha ?? businessDay(ctx.now());
-    const c = await dailyClose(ctx.db, day, ctx.now());
+    const now = ctx.now();
+    const day = input.fecha ?? businessDay(now);
+    const c = await dailyClose(ctx.db, day, { now, pey: ctx.pey ?? null });
     return {
       fecha: formatDay(c.day),
+      al_momento: formatDateTime(now),
+      resumen: closeSummary(c),
       cobrado: formatMxn(c.collectedCents),
+      pagos_recibidos: c.paymentCount,
       cobrado_por_origen: Object.fromEntries(
-        Object.entries(c.collectedBySource).map(([k, v]) => [SOURCE_LABELS[k] ?? k, formatMxn(v)]),
+        Object.entries(c.collectedBySource).map(([k, v]) => [SOURCE_LABELS[k] ?? k, formatMxn(v ?? 0)]),
       ),
       excedentes: formatMxn(c.overpaymentCents),
+      excedentes_detalle: c.overpayments.map((o) => ({
+        trabajo_id: o.jobId,
+        cliente: o.clientName,
+        monto: formatMxn(o.overpaymentCents),
+        tras_liquidar: o.afterPaidOff,
+        fecha: formatDateTime(o.paidAt),
+      })),
       pagos_sin_trabajo: c.orphanCount,
+      pagos_sin_trabajo_monto: formatMxn(c.orphanCents),
+      pagos_sin_trabajo_detalle: c.orphans.map((o) => ({
+        transaccion: o.peyTransactionId,
+        monto: formatMxn(o.amountCents),
+        fecha: formatDateTime(o.paidAt),
+      })),
+      avisos_de_pey_con_error: c.webhookErrors.map((e) => ({
+        webhook_id: e.webhookId,
+        tipo: e.type,
+        detalle:
+          e.reason === "INVALID_PAYLOAD"
+            ? "llegó con un formato inesperado; búscalo en los registros de webhooks de pey"
+            : "falló al registrarse; pey lo reintenta",
+        recibido: formatDateTime(e.receivedAt),
+      })),
       pendiente_total: formatMxn(c.pendingCents),
-      trabajos_vencidos: c.overdueCount,
+      trabajos_con_saldo: c.debtorCount,
+      trabajos_vencidos: c.overdue.length,
+      vencidos: c.overdue.map((d) => ({
+        trabajo_id: d.jobId,
+        cliente: d.clientName,
+        saldo: formatMxn(d.balanceCents),
+        dias_vencido: d.daysOverdue,
+      })),
+      cuadre_pey: reconciliationOutput(c.reconciliation),
+      recordatorios_propuestos: c.reminders.map((d) => ({ trabajo_id: d.jobId, cliente: d.clientName, mensaje: reminderMessage(d) })),
     };
   },
-  formatText: (o) =>
-    [
-      `Cierre del ${o.fecha}: cobrado ${o.cobrado}; pendiente ${o.pendiente_total}; ${o.trabajos_vencidos} trabajo(s) vencido(s).`,
-      ...Object.entries(o.cobrado_por_origen).map(([k, v]) => `- ${k}: ${v}`),
-      `Excedentes: ${o.excedentes}. Pagos sin trabajo: ${o.pagos_sin_trabajo}.`,
-    ].join("\n"),
+  formatText: (o) => {
+    const lines = [o.resumen, ""];
+    const sources = Object.entries(o.cobrado_por_origen);
+    if (sources.length > 0) lines.push("Cobrado por origen:", ...sources.map(([k, v]) => `- ${k}: ${v}`));
+    if (o.excedentes_detalle.length > 0) {
+      lines.push(
+        "Excedentes (saldo a favor del cliente):",
+        ...o.excedentes_detalle.map(
+          (e) => `- ${e.cliente}, trabajo ${e.trabajo_id}: ${e.monto}${e.tras_liquidar ? " (pago tras liquidar)" : ""} · ${e.fecha}`,
+        ),
+      );
+    }
+    if (o.pagos_sin_trabajo_detalle.length > 0) {
+      lines.push(
+        "Pagos sin trabajo:",
+        ...o.pagos_sin_trabajo_detalle.map((p) => `- ${p.monto} · ${p.fecha}${p.transaccion ? ` · transacción ${p.transaccion}` : ""}`),
+      );
+    }
+    if (o.avisos_de_pey_con_error.length > 0) {
+      lines.push(
+        "Avisos de pago de pey que no se pudieron registrar:",
+        ...o.avisos_de_pey_con_error.map((e) => `- ${e.recibido} · ${e.tipo ?? "sin tipo"} · ${e.detalle}`),
+      );
+    }
+    const c = o.cuadre_pey;
+    if (!c.disponible) {
+      lines.push(`Cuadre con pey: no disponible. ${c.motivo ?? ""}`.trim());
+    } else {
+      lines.push(
+        `Cuadre con pey: ${c.coinciden} pago(s) coinciden${c.efectivo_sin_cuadrar ? `; ${c.efectivo_sin_cuadrar} en efectivo no pasan por pey` : ""}.`,
+      );
+      for (const t of c.faltan_en_vencia) lines.push(`- Falta en VencIA: ${t.monto}${t.fecha ? ` · ${t.fecha}` : ""} · transacción ${t.transaccion}`);
+      for (const p of c.faltan_en_pey) {
+        lines.push(`- Falta en pey (${p.estado_en_pey}): ${p.monto} · ${p.fecha}${p.trabajo_id ? ` · trabajo ${p.trabajo_id}` : ""} · transacción ${p.transaccion}`);
+      }
+      for (const m of c.montos_distintos) {
+        lines.push(`- Monto distinto: VencIA ${m.monto_vencia}, pey ${m.monto_pey}${m.trabajo_id ? ` · trabajo ${m.trabajo_id}` : ""} · transacción ${m.transaccion}`);
+      }
+    }
+    lines.push(`Te deben ${o.pendiente_total} en ${o.trabajos_con_saldo} trabajo(s) (al ${o.al_momento}).`);
+    for (const v of o.vencidos) lines.push(`- Vencido: ${v.cliente}, trabajo ${v.trabajo_id}: ${v.saldo}, ${v.dias_vencido} día(s)`);
+    if (o.recordatorios_propuestos.length > 0) {
+      lines.push(
+        "Recordatorios propuestos (VencIA no los envía; mándalos tú si quieres):",
+        ...o.recordatorios_propuestos.map((r) => `- Trabajo ${r.trabajo_id}: ${r.mensaje}`),
+      );
+    }
+    return lines.join("\n");
+  },
 });
 
 export const MCP_TOOLS: readonly AnyMcpTool[] = [

@@ -54,6 +54,12 @@ export function isOverdue(job: LedgerJob & { dueOn: string | null }, today: stri
   return job.status === "ACTIVE" && job.dueOn !== null && job.dueOn < today && balanceCents(job) > 0;
 }
 
+/** Whole days between due_on and today when the job is overdue (isOverdue); 0 otherwise. */
+export function daysOverdue(job: LedgerJob & { dueOn: string | null }, today: string): number {
+  if (!isOverdue(job, today) || job.dueOn === null) return 0;
+  return Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${job.dueOn}T00:00:00Z`)) / 86_400_000);
+}
+
 function assertCents(n: number, field: string) {
   if (!Number.isSafeInteger(n) || n <= 0) {
     throw new Error(`${field} must be a positive integer amount of cents (got ${n})`);

@@ -2,6 +2,7 @@ import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import type { z } from "zod";
 import type { AppUser } from "@/lib/auth/users";
 import type { Db } from "@/lib/payments/webhook";
+import type { PeyLister } from "@/lib/reports";
 
 export interface ToolContext {
   user: AppUser;
@@ -10,6 +11,8 @@ export interface ToolContext {
   db: Db;
   now: () => Date;
   judgePhoneAllowlist: readonly string[];
+  /** Read-only pey access for the close's reconciliation; null when the API key is not configured. */
+  pey?: PeyLister | null;
 }
 
 export type McpTool<I extends z.ZodRawShape, O extends z.ZodRawShape> = {

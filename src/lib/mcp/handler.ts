@@ -3,6 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { judgePhoneAllowlist } from "@/lib/config";
 import { corsPreflightResponse } from "@/lib/oauth/cors";
 import type { Db } from "@/lib/payments/webhook";
+import type { PeyLister } from "@/lib/reports";
 import { MCP_METHODS, authenticateMcpRequest, withMcpCors } from "./auth";
 import { createVenciaMcpServer } from "./server";
 
@@ -29,6 +30,8 @@ export interface McpHandlerDeps {
   getDb: () => Db;
   now?: () => Date;
   allowlist?: () => readonly string[];
+  /** Read-only pey client for cierre_del_dia. Absent (tests) → the reconciliation is reported unavailable. */
+  getPey?: () => PeyLister | null;
 }
 
 export function createMcpHandlers(deps: McpHandlerDeps) {
@@ -49,6 +52,7 @@ export function createMcpHandlers(deps: McpHandlerDeps) {
       db,
       now: deps.now ?? (() => new Date()),
       judgePhoneAllowlist: (deps.allowlist ?? judgePhoneAllowlist)(),
+      pey: deps.getPey?.() ?? null,
     });
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
