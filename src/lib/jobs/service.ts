@@ -40,7 +40,9 @@ export type JobServiceErrorCode =
   | "NO_PHONE"
   | "PUSH_REJECTED"
   | "PUSH_UNCERTAIN"
-  | "QR_FAILED";
+  | "QR_FAILED"
+  | "BALANCE_CHANGED"
+  | "NOT_ALLOWED";
 
 export class JobServiceError extends Error {
   override name = "JobServiceError";
@@ -290,7 +292,21 @@ function isDefiniteRejection(err: unknown): boolean {
   return err instanceof PeyApiError && err.status >= 400 && err.status < 500;
 }
 
-export async function chargeBalance(deps: JobServiceDeps, jobId: number): Promise<ChargeBalanceResult> {
+/** Conditions checked with the job row locked, right before the push is reserved. */
+export interface ChargeBalanceGuards {
+  /** The amount the person approved: if the balance moved since, nothing is sent. */
+  expectedCents?: number;
+  /** Upper bound for the push (judges' cap). */
+  maxCents?: number;
+  /** Only these phones may receive the push (judges' allowlist). */
+  allowedPhones?: readonly string[];
+}
+
+export async function chargeBalance(
+  deps: JobServiceDeps,
+  jobId: number,
+  guards: ChargeBalanceGuards = {},
+): Promise<ChargeBalanceResult> {
   const { db, pey, actor } = deps;
   const now = deps.now?.() ?? new Date();
   const payload: Record<string, unknown> = { jobId };
@@ -316,6 +332,9 @@ export async function chargeBalance(deps: JobServiceDeps, jobId: number): Promis
       }
       const [client] = await tx.select({ phone10: clients.phone10 }).from(clients).where(eq(clients.id, job.clientId));
       if (!client?.phone10) throw new JobServiceError("NO_PHONE", `client of job ${jobId} has no phone`);
+      if (guards.allowedPhones && !guards.allowedPhones.includes(client.phone10)) {
+        throw new JobServiceError("NOT_ALLOWED", `phone of job ${jobId} is not in the allowlist`);
+      }
 
       const [pending] = await tx
         .select()
@@ -331,6 +350,12 @@ export async function chargeBalance(deps: JobServiceDeps, jobId: number): Promis
         .where(eq(payments.jobId, jobId));
       const balance = balanceCents({ totalCents: job.totalCents, payments: recorded });
       if (balance <= 0) throw new JobServiceError("NO_BALANCE", `job ${jobId} has no balance`);
+      if (guards.expectedCents !== undefined && balance !== guards.expectedCents) {
+        throw new JobServiceError("BALANCE_CHANGED", `balance of job ${jobId} is ${balance}, approved ${guards.expectedCents}`);
+      }
+      if (guards.maxCents !== undefined && balance > guards.maxCents) {
+        throw new JobServiceError("NOT_ALLOWED", `balance ${balance} exceeds the cap of ${guards.maxCents}`);
+      }
 
       const [charge] = await tx
         .insert(pushCharges)

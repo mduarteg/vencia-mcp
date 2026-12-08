@@ -124,14 +124,80 @@ export const webhookEvents = pgTable("webhook_events", {
   rawJson: jsonb("raw_json"),
 });
 
+export const confirmationDecision = pgEnum("confirmation_decision", ["APPROVED", "REJECTED"]);
+
+// A proposal made by an MCP tool. Nothing is written elsewhere until a person decides at
+// /aprobar/<code>. used_at is set exactly once (approve or reject), so a code can't be reused.
+// PENDING and EXPIRED are derived: used_at IS NULL and expires_at in the future or past.
 export const confirmations = pgTable("confirmations", {
   id: id(),
   code: text("code").notNull().unique(),
   action: text("action").notNull(),
   payloadJson: jsonb("payload_json").notNull(),
+  /** Who proposed it through MCP ("owner" | "judge"). */
   actor: text("actor").notNull(),
   expiresAt: ts("expires_at").notNull(),
   usedAt: ts("used_at"),
+  decision: confirmationDecision("decision"),
+  decidedBy: text("decided_by"),
+  /** Outcome of the approved action: { ok: true, ... } or { ok: false, error }. */
+  resultJson: jsonb("result_json"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+// ---------- OAuth for MCP clients (adapted from MAE Virtual, single business) ----------
+
+/** Dynamically registered public clients (PKCE, no secret). */
+export const oauthClients = pgTable("oauth_clients", {
+  id: id(),
+  clientId: text("client_id").notNull().unique(),
+  name: text("name").notNull(),
+  redirectUris: jsonb("redirect_uris").$type<string[]>().notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const oauthCodes = pgTable("oauth_codes", {
+  id: id(),
+  codeHash: text("code_hash").notNull().unique(),
+  clientId: text("client_id").notNull(),
+  /** "owner" | "judge" */
+  user: text("user").notNull(),
+  redirectUri: text("redirect_uri").notNull(),
+  codeChallenge: text("code_challenge").notNull(),
+  resource: text("resource").notNull(),
+  expiresAt: ts("expires_at").notNull(),
+  consumedAt: ts("consumed_at"),
+});
+
+export const oauthTokenKind = pgEnum("oauth_token_kind", ["access", "refresh"]);
+
+export const oauthTokens = pgTable(
+  "oauth_tokens",
+  {
+    id: id(),
+    tokenHash: text("token_hash").notNull().unique(),
+    kind: oauthTokenKind("kind").notNull(),
+    clientId: text("client_id").notNull(),
+    user: text("user").notNull(),
+    /** Authorization family: every token from one consent shares it, so reuse revokes them all. */
+    familyId: text("family_id").notNull(),
+    parentId: integer("parent_id"),
+    resource: text("resource").notNull(),
+    expiresAt: ts("expires_at").notNull(),
+    revokedAt: ts("revoked_at"),
+    rotatedAt: ts("rotated_at"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("oauth_tokens_family_idx").on(t.familyId)],
+);
+
+/** Browser sessions of the owner or the judge (opaque token, only its hash is stored). */
+export const webSessions = pgTable("web_sessions", {
+  id: id(),
+  tokenHash: text("token_hash").notNull().unique(),
+  user: text("user").notNull(),
+  expiresAt: ts("expires_at").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
 });
 
 export const auditLog = pgTable("audit_log", {
