@@ -9,7 +9,7 @@ RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
 COPY . .
-RUN pnpm build && pnpm prune --prod
+RUN pnpm build && pnpm build:scripts && pnpm prune --prod
 
 FROM base AS run
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
@@ -19,6 +19,8 @@ COPY --from=build /app/.next ./.next
 COPY --from=build /app/public ./public
 COPY --from=build /app/drizzle ./drizzle
 COPY --from=build /app/scripts/migrate.mjs ./scripts/migrate.mjs
+# Demo job: `node dist/demo-job.mjs` from the container terminal (see scripts/demo-job.ts)
+COPY --from=build /app/dist ./dist
 COPY --from=build /app/next.config.ts ./
 USER node
 EXPOSE 3000

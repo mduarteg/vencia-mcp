@@ -4,7 +4,7 @@
  * cancel a QR), so run it again before it lapses: a new day gives a new job, token and QR.
  *
  * Calls pey for real (POST /codi/qr; no money moves) and writes to DATABASE_URL.
- * Usage: pnpm demo:create
+ * Usage: pnpm demo:create (local), or `node dist/demo-job.mjs` inside the production container.
  */
 import { getDb } from "@/lib/db";
 import { createJob } from "@/lib/jobs/service";
