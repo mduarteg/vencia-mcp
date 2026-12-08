@@ -13,7 +13,8 @@
     "db:migrate": "drizzle-kit migrate",
     "pey:account": "tsx --env-file-if-exists=.env scripts/pey-account.ts",
     "pey:probe": "tsx --env-file-if-exists=.env scripts/pey-probe.ts",
-    "db:migrate:prod": "node scripts/migrate.mjs"
+    "db:migrate:prod": "node scripts/migrate.mjs",
+    "demo:create": "tsx --env-file-if-exists=.env scripts/demo-job.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

@@ -14,6 +14,7 @@ services:
       JUDGE_PASSWORD: ${JUDGE_PASSWORD:-}
       JUDGE_PHONE_ALLOWLIST: ${JUDGE_PHONE_ALLOWLIST:-}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
+      DEMO_JOB_TOKEN: ${DEMO_JOB_TOKEN:-}
     depends_on:
       db:
         condition: service_healthy
