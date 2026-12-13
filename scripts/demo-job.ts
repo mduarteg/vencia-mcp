@@ -24,7 +24,7 @@ async function main(): Promise<number> {
       description: "Paletería La Demo — apartado de evento",
       totalCents: 100_000,
       depositCents: 30_000,
-      dueOn: "2026-12-12",
+      dueOn: "2027-01-31",
       qrExpirationSeconds: DEMO_QR_EXPIRATION_S,
     },
   );
