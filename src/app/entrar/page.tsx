@@ -27,7 +27,7 @@ async function LoginForm({ searchParams }: { searchParams: PageProps<"/entrar">[
         <Notice tone="error">Usuario o contraseña incorrectos.</Notice>
       ) : null}
       <p className="text-sm opacity-80">
-        Entra como <strong>dueno</strong> (el negocio) o como <strong>jurado</strong> (usuario de prueba).
+        Entra como <strong>dueño</strong> (el negocio) o como <strong>jurado</strong> (usuario de prueba).
       </p>
       <input type="hidden" name="next" value={next} />
       <label className="flex flex-col gap-1 text-sm">

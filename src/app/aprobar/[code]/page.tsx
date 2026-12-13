@@ -85,7 +85,7 @@ function Outcome({ view }: { view: ApprovalView }) {
   if (view.state === "PENDING") return null;
   if (view.state === "EXPIRED") return <Notice tone="error">La propuesta expiró sin decisión. No se hizo nada.</Notice>;
   if (view.state === "REJECTED") {
-    return <Notice>Rechazada{view.decidedAt ? ` el ${formatDateTime(view.decidedAt)}` : ""}. No se hizo nada.</Notice>;
+    return <Notice>No se hizo nada: rechazada{view.decidedAt ? ` el ${formatDateTime(view.decidedAt)}` : ""}</Notice>;
   }
   const r = view.result;
   if (!r) return <Notice>Aprobada; se está ejecutando. Recarga en unos segundos.</Notice>;
