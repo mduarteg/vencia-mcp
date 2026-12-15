@@ -21,7 +21,8 @@ No uses datos de ejemplo, de tu memoria ni de otros chats.
 ACTUALIZACIÓN
 El espacio no puede usar mi conector por su cuenta: cada actualización te la pide a ti.
 - Guarda en el espacio la lectura que hagas ahora, con su hora, para que nunca abra vacío.
-- Al abrirlo y al tocar «Actualizar», pide una consulta nueva cada vez; no reutilices una que ya terminó.
+- Al abrirlo, pide una sola consulta, y solo si la última lectura tiene más de 10 minutos. Después, pide otra solo cuando yo toque «Actualizar»; no reutilices una que ya terminó.
+- No vuelvas a pedir datos porque cambió la lectura guardada: se haría un bucle.
 - Mientras llega, deja a la vista la última lectura con su hora y el aviso «Actualizando…».
 - Cuando la lectura nueva quede guardada, la pantalla debe mostrarla sola y quitar «Actualizando…».
 - Si en 90 segundos no llega, conserva la última lectura con su hora, muestra «No se pudo actualizar» y vuelve a activar el botón.
