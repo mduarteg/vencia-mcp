@@ -32,7 +32,7 @@ VencIA es el libro de trabajos de un negocio que **cobra anticipo, recibe abonos
 
 - [Tablero de trabajos activos](docs/muse/tablero.md): el texto para que el negocio cree su espacio en Muse.
 - [Reporte de cobranza en PDF](docs/muse/reporte.md): el texto, la [plantilla](docs/muse/plantilla-reporte.html) y un [ejemplo](docs/muse/ejemplo-reporte.pdf) con datos ficticios.
-- [Recordatorios automáticos](docs/muse/recordatorios.md): cada mañana Muse le avisa al negocio a quién recordarle, con el mensaje listo. No le escribe a nadie por su cuenta.
+- [Recordatorios automáticos](docs/muse/recordatorios.md): cada mañana Muse le avisa al negocio a quién recordarle, con el mensaje listo para copiar o para enviarlo por WhatsApp. No le escribe a nadie por su cuenta.
 
 Para conectar un asistente, sigue la [guía](docs/conectar-asistentes.md).
 

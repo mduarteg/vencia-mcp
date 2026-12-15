@@ -38,7 +38,7 @@ QUÉ MUESTRA, EN ESTE ORDEN
    - el saldo, como la cifra más visible;
    - el último pago, o «Sin pagos»;
    - un botón «Ver página» que abre su liga_publica.
-4. Recordatorios: los trabajos vencidos, los que se entregan hoy o mañana y los que esperan anticipo y se entregan en 3 días o menos. Cada uno lleva cliente, motivo, el mensaje listo y un botón «Copiar mensaje». Usa el mensaje de recordatorios_propuestos de cierre_del_dia; si no viene, escribe uno corto y amable con el saldo, la fecha y la liga_publica. Si no hay ninguno: «Hoy no hay recordatorios.»
+4. Recordatorios: los trabajos vencidos, los que se entregan hoy o mañana y los que esperan anticipo y se entregan en 3 días o menos. Cada uno lleva cliente, motivo, el mensaje listo y dos botones: «Copiar mensaje» y «Enviar al cliente». El segundo abre https://wa.me/?text= con el mensaje codificado para URL; yo elijo el contacto en WhatsApp y lo envío. Usa el mensaje de recordatorios_propuestos de cierre_del_dia; si no viene, escribe uno corto y amable con el saldo, la fecha y la liga_publica. Si no hay ninguno: «Hoy no hay recordatorios.»
 5. Al final, el cuadre de hoy contra pey: «Cuadra», «N diferencias» o «No disponible».
 Si no hay trabajos abiertos, muestra «Nadie te debe. No hay trabajos con saldo.»
 
@@ -52,7 +52,7 @@ REGLAS
 - Todo en español de México, montos en pesos con centavos ($1,234.50) y hora de la Ciudad de México.
 - Copia los montos tal como vienen de VencIA; para sumar usa saldo_centavos.
 - Es de solo lectura: no llames a crear_trabajo ni a cobrar_saldo desde el espacio. Los cobros te los pido en el chat y los apruebo yo.
-- No les mandes los recordatorios a mis clientes: yo copio el mensaje y lo envío.
+- No les mandes los recordatorios a mis clientes: yo decido si copio el mensaje o lo envío.
 - No muestres teléfonos, cuentas ni datos bancarios.
 
 Antes de decirme que quedó, abre el espacio, toca «Actualizar» y confirma que carga y que «Por cobrar» es igual al total de quien_me_debe.
