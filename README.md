@@ -2,7 +2,7 @@
 
 *Lo que te deben, al día.*
 
-VencIA es el libro de trabajos de un negocio que **cobra anticipo, recibe abonos libres y cobra el saldo al entregar**: talleres, imprentas, sastres, pastelerías, paleterías con apartados de evento. Se opera desde el chat de un asistente de IA (Claude, ChatGPT) por **MCP**, y el dinero entra por **CoDi** con la API de [pey](https://docs.pey.mx).
+VencIA es el libro de trabajos de un negocio que **cobra anticipo, recibe abonos libres y cobra el saldo al entregar**: talleres, imprentas, sastres, pastelerías, paleterías con apartados de evento. Se opera desde el chat de un asistente de IA (Muse, Claude, ChatGPT) por **MCP**, y el dinero entra por **CoDi** con la API de [pey](https://docs.pey.mx).
 
 - **Demo pública:** https://vencia.mduarteg.dev
 - **Servidor MCP:** `https://vencia.mduarteg.dev/api/mcp` (OAuth 2.1 con registro dinámico)
@@ -28,10 +28,18 @@ VencIA es el libro de trabajos de un negocio que **cobra anticipo, recibe abonos
 
 **La IA propone y la persona aprueba.** Ninguna herramienta escribe ni mueve dinero: las escrituras ocurren solo en la página de aprobación, con un código de un solo uso que queda en la bitácora. El modelo no puede aprobar por sí mismo; lo garantiza el servidor, no el prompt.
 
+## Tablero, reporte y recordatorios en Muse
+
+- [Tablero de trabajos activos](docs/muse/tablero.md): el texto para que el negocio cree su espacio en Muse.
+- [Reporte de cobranza en PDF](docs/muse/reporte.md): el texto, la [plantilla](docs/muse/plantilla-reporte.html) y un [ejemplo](docs/muse/ejemplo-reporte.pdf) con datos ficticios.
+- [Recordatorios automáticos](docs/muse/recordatorios.md): cada mañana Muse le avisa al negocio a quién recordarle, con el mensaje listo. No le escribe a nadie por su cuenta.
+
+Para conectar un asistente, sigue la [guía](docs/conectar-asistentes.md).
+
 ## Arquitectura
 
 ```
-Claude / ChatGPT ──MCP (HTTP + OAuth)──▶ /api/mcp ──┐
+Muse / Claude / ChatGPT ──MCP + OAuth──▶ /api/mcp ──┐
 Dueño ──▶ /aprobar/<código> (sesión) ────────────────┤      ┌──────────┐
 Cliente ──▶ /t/<token> ◀── polling /api/trabajos ────┼─────▶│ Postgres │
 pey ──webhook firmado──▶ /api/pey/webhook ───────────┘      └──────────┘

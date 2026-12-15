@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reporte de cobranza · VencIA</title>
+<!--
+  Plantilla del reporte de cobranza de VencIA.
+  Solo se cambia el bloque JSON «datos». Los totales, porcentajes y barras se calculan aquí:
+  quien llena la plantilla copia lo que devuelven las herramientas y no hace cuentas.
+  Para PDF: imprimir en tamaño carta, con gráficos de fondo activados.
+-->
+<script type="application/json" id="datos">
+{
+  "ejemplo": true,
+  "negocio": "Paletería La Demo",
+  "periodo": "Del 8 al 14 de diciembre de 2026",
+  "generado": "14 dic 2026, 8:00 p.m.",
+  "trabajos": [
+    { "id": 101, "cliente": "Cliente A", "descripcion": "Carrito de paletas para boda", "estado": "activo", "total": "$4,800.00", "pagado": "$2,400.00", "saldo": "$2,400.00", "vence": "sáb, 12 de dic de 2026", "dias_vencido": 2 },
+    { "id": 102, "cliente": "Cliente B", "descripcion": "200 paletas para posada", "estado": "activo", "total": "$3,000.00", "pagado": "$2,100.00", "saldo": "$900.00", "vence": "vie, 18 de dic de 2026", "dias_vencido": 0 },
+    { "id": 103, "cliente": "Cliente C", "descripcion": "Barra de aguas frescas, graduación", "estado": "activo", "total": "$6,500.00", "pagado": "$2,600.00", "saldo": "$3,900.00", "vence": "sáb, 19 de dic de 2026", "dias_vencido": 0 },
+    { "id": 104, "cliente": "Cliente D", "descripcion": "Mesa de postres helados", "estado": "esperando anticipo", "total": "$2,200.00", "pagado": "$0.00", "saldo": "$2,200.00", "vence": "mié, 23 de dic de 2026", "dias_vencido": 0 }
+  ],
+  "dias": [
+    { "dia": "mar 8", "cobrado": "$800.00", "pagos": 1, "excedentes": "$0.00", "sin_trabajo": 0, "cuadre_disponible": true, "coinciden": 1, "diferencias": 0 },
+    { "dia": "mié 9", "cobrado": "$0.00", "pagos": 0, "excedentes": "$0.00", "sin_trabajo": 0, "cuadre_disponible": true, "coinciden": 0, "diferencias": 0 },
+    { "dia": "jue 10", "cobrado": "$2,600.00", "pagos": 1, "excedentes": "$0.00", "sin_trabajo": 0, "cuadre_disponible": true, "coinciden": 1, "diferencias": 0 },
+    { "dia": "vie 11", "cobrado": "$1,200.00", "pagos": 2, "excedentes": "$0.00", "sin_trabajo": 0, "cuadre_disponible": true, "coinciden": 2, "diferencias": 0 },
+    { "dia": "sáb 12", "cobrado": "$1,500.00", "pagos": 2, "excedentes": "$0.00", "sin_trabajo": 0, "cuadre_disponible": true, "coinciden": 2, "diferencias": 0 },
+    { "dia": "dom 13", "cobrado": "$0.00", "pagos": 0, "excedentes": "$0.00", "sin_trabajo": 0, "cuadre_disponible": true, "coinciden": 0, "diferencias": 0 },
+    { "dia": "lun 14", "cobrado": "$500.00", "pagos": 1, "excedentes": "$0.00", "sin_trabajo": 0, "cuadre_disponible": true, "coinciden": 1, "diferencias": 0 }
+  ],
+  "acciones": [
+    "Cobrar $2,400.00 a Cliente A: venció hace 2 días.",
+    "Confirmar con Cliente B la entrega del viernes y el saldo de $900.00.",
+    "Pedir el anticipo a Cliente D antes de apartar la fecha."
+  ]
+}
+</script>
+<style>
+  @page { size: Letter; margin: 0; }
+  * { box-sizing: border-box; margin: 0; }
+  :root { --tinta: #171717; --gris: #5f6368; --linea: #dfe1e4; --fondo: #f5f6f7; --verde: #0f766e; --rojo: #b42318; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { background: #e9eaec; color: var(--tinta); font: 10.5pt/1.45 "Helvetica Neue", Arial, "Liberation Sans", sans-serif; font-variant-numeric: tabular-nums; }
+  .hoja { width: 8.5in; max-width: 100%; min-height: 11in; margin: 0 auto; padding: .6in .65in .5in; background: #fff; display: flex; flex-direction: column; gap: 22px; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-bottom: 16px; border-bottom: 2px solid var(--tinta); }
+  h1 { font-size: 20pt; line-height: 1.15; letter-spacing: -.01em; }
+  header p { color: var(--gris); margin-top: 4px; }
+  .marca { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 12pt; }
+  .ejemplo { padding: 6px 10px; border: 1px dashed var(--rojo); color: var(--rojo); font-size: 9pt; }
+  .titular { font-size: 13pt; line-height: 1.4; max-width: 62ch; }
+  .cifras { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--linea); }
+  .cifras div { padding: 12px 14px; }
+  .cifras div + div { border-left: 1px solid var(--linea); }
+  .cifras span { display: block; color: var(--gris); font-size: 9pt; }
+  .cifras b { display: block; font-size: 16pt; line-height: 1.3; letter-spacing: -.01em; }
+  .alerta { color: var(--rojo); }
+  h2 { font-size: 11.5pt; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  th { text-align: left; font-weight: 600; color: var(--gris); font-size: 8.5pt; padding: 0 8px 6px 0; border-bottom: 1px solid var(--tinta); }
+  td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  tr { break-inside: avoid; }
+  .n { text-align: right; white-space: nowrap; }
+  th:last-child, td:last-child { padding-right: 0; }
+  td small { display: block; color: var(--gris); font-size: 8.5pt; }
+  .barra { width: 92px; height: 6px; background: var(--linea); margin-top: 5px; }
+  .barra i { display: block; height: 100%; background: var(--verde); }
+  .dos { display: grid; grid-template-columns: 1.15fr 1fr; gap: 32px; break-inside: avoid; }
+  .dias { display: flex; align-items: flex-end; gap: 8px; height: 112px; border-bottom: 1px solid var(--tinta); }
+  .dias div { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; font-size: 7.5pt; }
+  .dias i { display: block; background: var(--verde); }
+  .ejes { display: flex; gap: 8px; margin-top: 4px; color: var(--gris); font-size: 8pt; text-align: center; }
+  .ejes span { flex: 1; min-width: 0; }
+  ol { padding-left: 18px; } li { margin-bottom: 6px; }
+  .cuadre { padding: 12px 14px; background: var(--fondo); break-inside: avoid; }
+  footer { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--linea); color: var(--gris); font-size: 8.5pt; display: flex; justify-content: space-between; gap: 20px; }
+  @media print { body { background: #fff; } }
+  @media screen and (max-width: 640px) {
+    .hoja { padding: 24px 18px; } header { flex-direction: column-reverse; gap: 12px; }
+    .cifras { grid-template-columns: 1fr 1fr; } .cifras div:nth-child(3) { border-left: 0; }
+    .cifras div:nth-child(n+3) { border-top: 1px solid var(--linea); }
+    .dos { grid-template-columns: 1fr; } .tabla { overflow-x: auto; } table { min-width: 560px; }
+  }
+</style>
+</head>
+<body>
+<main class="hoja" id="hoja"></main>
+<script>
+(() => {
+  const d = JSON.parse(document.getElementById("datos").textContent);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  // Centavos enteros: acepta "$1,234.50" o 1234.5
+  const cents = (v) => Math.round(Number(String(v ?? 0).replace(/[^0-9.-]/g, "")) * 100) || 0;
+  const pesos = (c) => (c / 100).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
+  const suma = (xs, f) => xs.reduce((s, x) => s + f(x), 0);
+  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+  const trabajos = [...(d.trabajos ?? [])].sort((a, b) => (b.dias_vencido || 0) - (a.dias_vencido || 0));
+  const dias = d.dias ?? [];
+  const acciones = d.acciones ?? [];
+  const vencidos = trabajos.filter((t) => t.dias_vencido > 0);
+  const total = suma(trabajos, (t) => cents(t.total));
+  const pagado = suma(trabajos, (t) => cents(t.pagado));
+  const saldo = suma(trabajos, (t) => cents(t.saldo));
+  const saldoVencido = suma(vencidos, (t) => cents(t.saldo));
+  const cobrado = suma(dias, (x) => cents(x.cobrado));
+  const pagos = suma(dias, (x) => x.pagos || 0);
+  const tope = Math.max(1, ...dias.map((x) => cents(x.cobrado)));
+  const pct = (a, b) => (b > 0 ? Math.min(100, Math.floor((a * 100) / b)) : 0);
+
+  const titular = trabajos.length === 0
+    ? `Entraron ${pesos(cobrado)} en el periodo y no hay trabajos con saldo pendiente.`
+    : `Entraron ${pesos(cobrado)} en el periodo. Quedan ${pesos(saldo)} por cobrar en ${plural(trabajos.length, "trabajo", "trabajos")}` +
+      (vencidos.length ? `, de los cuales ${pesos(saldoVencido)} ya están vencidos.` : ", ninguno vencido.");
+
+  const sinCuadre = dias.filter((x) => !x.cuadre_disponible).length;
+  const diferencias = suma(dias, (x) => x.diferencias || 0);
+  const coinciden = suma(dias, (x) => x.coinciden || 0);
+  const sinTrabajo = suma(dias, (x) => x.sin_trabajo || 0);
+  const excedentes = suma(dias, (x) => cents(x.excedentes));
+  const cuadre = dias.length === 0 ? "Sin cierres en este reporte."
+    : [
+        diferencias ? `<b class="alerta">${plural(diferencias, "diferencia", "diferencias")} por revisar.</b>`
+          : sinCuadre ? `<b>Cuadre incompleto.</b>` : `<b>Sin diferencias.</b>`,
+        coinciden ? `${plural(coinciden, "pago coincide", "pagos coinciden")} con las transacciones de pey.` : pagos || diferencias ? "" : "No entraron pagos que cuadrar.",
+        sinCuadre ? `${plural(sinCuadre, "día quedó", "días quedaron")} sin consultar.` : "",
+        `Pagos sin trabajo: ${sinTrabajo}. Excedentes a favor de clientes: ${pesos(excedentes)}.`,
+      ].filter(Boolean).join(" ");
+
+  document.getElementById("hoja").innerHTML = `
+    <header>
+      <div><h1>Reporte de cobranza</h1><p>${esc(d.negocio)} · ${esc(d.periodo)}</p></div>
+      <div class="marca"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#171717"/><path d="M17 18l15 30 15-30" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>VencIA</div>
+    </header>
+    ${d.ejemplo ? `<p class="ejemplo">Ejemplo con datos ficticios. No son cobros reales.</p>` : ""}
+    <p class="titular">${titular}</p>
+    <section class="cifras" aria-label="Resumen">
+      <div><span>Cobrado en el periodo</span><b>${pesos(cobrado)}</b><span>${plural(pagos, "pago", "pagos")}</span></div>
+      <div><span>Por cobrar</span><b>${pesos(saldo)}</b><span>${plural(trabajos.length, "trabajo", "trabajos")}</span></div>
+      <div><span>Vencido</span><b class="${vencidos.length ? "alerta" : ""}">${pesos(saldoVencido)}</b><span>${plural(vencidos.length, "trabajo", "trabajos")}</span></div>
+      <div><span>Avance de cobro</span><b>${pct(pagado, total)}%</b><span>de ${pesos(total)} abiertos</span></div>
+    </section>
+    <section><h2>Trabajos con saldo</h2>
+      ${trabajos.length === 0 ? "<p>No hay trabajos abiertos con saldo.</p>" : `<div class="tabla"><table>
+        <thead><tr><th>Cliente y trabajo</th><th>Entrega</th><th>Avance</th><th class="n">Total</th><th class="n">Pagado</th><th class="n">Saldo</th></tr></thead>
+        <tbody>${trabajos.map((t) => {
+          const p = pct(cents(t.pagado), cents(t.total));
+          const nota = t.dias_vencido > 0 ? `<small class="alerta">Vencido hace ${plural(t.dias_vencido, "día", "días")}</small>` : `<small>${esc(t.estado)}</small>`;
+          return `<tr><td><b>${esc(t.cliente)}</b><small>${esc(t.descripcion)} · n.º ${esc(t.id)}</small></td><td>${esc(t.vence || "Sin fecha")}${nota}</td><td>${p}%<div class="barra"><i style="width:${p}%"></i></div></td><td class="n">${pesos(cents(t.total))}</td><td class="n">${pesos(cents(t.pagado))}</td><td class="n"><b>${pesos(cents(t.saldo))}</b></td></tr>`;
+        }).join("")}</tbody></table></div>`}
+    </section>
+    <section class="dos">
+      <div><h2>Cobrado por día</h2>
+        ${cobrado === 0 ? "<p>No entraron pagos en el periodo.</p>" : `<div class="dias">${dias.map((x) => { const c = cents(x.cobrado); return `<div>${c ? esc(pesos(c).replace(/\.00$/, "")) : ""}<i style="height:${Math.round((c * 88) / tope)}px"></i></div>`; }).join("")}</div>
+        <div class="ejes">${dias.map((x) => `<span>${esc(x.dia)}</span>`).join("")}</div>`}
+      </div>
+      <div><h2>Qué sigue</h2>${acciones.length ? `<ol>${acciones.map((a) => `<li>${esc(a)}</li>`).join("")}</ol>` : "<p>No hay pendientes para hoy.</p>"}</div>
+    </section>
+    <section class="cuadre"><h2>Cuadre contra pey</h2><p>${cuadre}</p></section>
+    <footer><span>Saldos al ${esc(d.generado)}, hora de la Ciudad de México.</span><span>Documento informativo, sin validez fiscal.</span></footer>`;
+  document.title = `Reporte de cobranza · ${d.negocio} · ${d.periodo}`;
+})();
+</script>
+</body>
+</html>

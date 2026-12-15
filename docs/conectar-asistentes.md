@@ -1,9 +1,22 @@
 # Conectar VencIA a tu asistente
 
-VencIA es un servidor MCP remoto con OAuth. No necesitas llaves ni configuración: el asistente se registra solo y te pide iniciar sesión en VencIA.
+VencIA es un servidor MCP remoto con OAuth. No necesitas llaves: el asistente te pide iniciar sesión en VencIA. Claude y ChatGPT se registran solos; Muse pide un identificador, que está abajo.
 
 - **URL del servidor MCP:** `https://vencia.mduarteg.dev/api/mcp`
 - **Usuarios:** `dueño` (el negocio) o `jurado` (modo de prueba con límites; su contraseña viene en las instrucciones de prueba).
+
+## Muse
+
+1. En un chat de Muse escribe: «Agrega VencIA como conector personalizado. Servidor MCP: https://vencia.mduarteg.dev/api/mcp, con OAuth».
+2. Si te pide el **Identificador del cliente**, pega `vencia_client_WTVbsWPVqdt4w_u_-U_UipPRc1EpLB7y`. Es público y no lleva secreto.
+3. Autoriza a Muse a usar el sitio. Se abre la página de VencIA: inicia sesión y toca **Permitir**.
+4. Prueba: «¿quién me debe?».
+
+Con VencIA conectado, Muse también te puede armar:
+
+- un [tablero de trabajos activos](muse/tablero.md), para tenerlo a la mano todo el día;
+- un [reporte de cobranza en PDF](muse/reporte.md);
+- [recordatorios automáticos](muse/recordatorios.md) cada mañana.
 
 ## Claude (claude.ai o app de escritorio)
 
