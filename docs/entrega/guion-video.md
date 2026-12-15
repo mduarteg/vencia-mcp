@@ -4,10 +4,10 @@ Máximo 3 minutos; este guion dura unos 2:30. La regla 10.1.3 pide ver el flujo 
 
 ## Antes de grabar
 
-- [ ] Un pago de ensayo ya entró con otro trabajo, desde la misma cuenta que pagará en el video. Esa cuenta no puede ser la que recibe.
+- [ ] Un pago de ensayo ya entró con otro trabajo (por ejemplo, el de Ana Prueba), desde la misma cuenta que pagará en el video. Esa cuenta no puede ser la que recibe.
 - [ ] Quien paga está en llamada, con la app de su banco abierta y CoDi activo.
 - [ ] Sesión de dueño iniciada en VencIA y conector VencIA activo en Muse.
-- [ ] El espacio «Trabajos activos» está creado y el reporte en PDF está listo y abierto en otra pestaña.
+- [ ] El espacio «Trabajos activos» está creado, con un recordatorio visible, y el reporte en PDF está listo y abierto en otra pestaña.
 - [ ] Muse en un chat nuevo, sin otras conversaciones a la vista. Notificaciones apagadas.
 - [ ] Pantalla a 1920×1080 con el navegador al 125 %.
 
@@ -22,17 +22,19 @@ No deben verse teléfonos, CLABE, correos, contraseñas, nombres reales ni saldo
 | 0:35–0:50 | Página de aprobación, botón **Aprobar** | «La IA propone y yo apruebo. Con esto, VencIA genera el cobro CoDi con la API de pey.» |
 | 0:50–1:05 | Página del trabajo con el QR y «Esperando anticipo» | «Este es el mensaje de cobro. El mismo QR sirve para el anticipo y para los abonos.» |
 | 1:05–1:35 | La misma página, **sin cortes**, hasta que aparece «¡Llegó un pago de $0.04!» | «Mi cliente lo paga desde la app de su banco. pey avisa con un webhook firmado y la página cambia sola: anticipo pagado, saldo actualizado.» |
-| 1:35–1:55 | Espacio «Trabajos activos» en Muse: tocar **Actualizar** (tarda unos 20 segundos; aquí sí se puede cortar) | «En mi tablero veo qué sigue abierto, cuánto falta y qué ya venció.» |
+| 1:35–1:55 | Espacio «Trabajos activos» en Muse: tocar **Actualizar** (tarda unos 20 segundos; aquí sí se puede cortar) y bajar a **Recordatorios** | «En mi tablero veo qué sigue abierto y cuánto falta. Y si se acerca una entrega, me deja listo el recordatorio para copiarlo o enviarlo.» |
 | 1:55–2:15 | El reporte en PDF | «Y Muse me arma el reporte: lo cobrado, lo pendiente y el cuadre contra pey.» |
 | 2:15–2:30 | Página de inicio de VencIA | «VencIA. Lo que te deben, al día.» |
 
 Pedido para Muse:
 
 ```text
-Crea en VencIA un trabajo para Ana Prueba: apartado de evento, total $0.12, anticipo $0.04, entrega el 19 de diciembre. Sin teléfono.
+Crea en VencIA un trabajo para Eva Prueba: apartado de evento, total $0.12, anticipo $0.04, entrega el 19 de diciembre. Sin teléfono.
 ```
 
 Los montos son de centavos porque el cobro es real.
+
+Usa un nombre distinto en cada toma. Si cliente, descripción y total son iguales a los de otro trabajo creado el mismo día, VencIA no lo duplica: te regresa el que ya existía, quizá ya pagado.
 
 ## Cómo grabar el pago
 
