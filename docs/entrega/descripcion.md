@@ -4,7 +4,7 @@ VencIA es el libro de trabajos de un negocio que cobra un anticipo, recibe abono
 
 **El problema.** En esos negocios un trabajo no se paga de una vez. El cliente deja un anticipo, abona cuando puede y al entregar falta el saldo. La cuenta vive en una libreta o en el chat, y es fácil perder de vista quién debe, cuánto y desde cuándo.
 
-**Cómo funciona.** El dueño lo maneja desde su asistente de IA (Muse, Claude o ChatGPT), conectado por MCP con OAuth:
+**Cómo funciona.** El dueño lo maneja desde Muse, conectado por MCP con OAuth. Al ser un estándar abierto, otros asistentes compatibles también podrían conectarse; lo probamos con Muse:
 
 1. Escribe: «Crea un trabajo para Ana: 200 paletas, $1,000 con $300 de anticipo, entrega el sábado».
 2. VencIA responde con una liga de aprobación. Nada existe hasta que el dueño la abre y toca **Aprobar**.

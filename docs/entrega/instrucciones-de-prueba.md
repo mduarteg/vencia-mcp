@@ -12,13 +12,13 @@ La demo está en https://vencia.mduarteg.dev. La parte 1 no pide cuenta. Para la
 
 Necesitas una app bancaria que pague CoDi; no todas lo hacen. Una transferencia SPEI normal no sirve, porque pey no la reporta. Si tu banco rechaza el pago, la página no cambia: pey solo avisa de los pagos recibidos.
 
-## 2. Usarlo desde un asistente
+## 2. Usarlo desde Muse
 
 **Conectar**
 
 - **Servidor MCP:** `https://vencia.mduarteg.dev/api/mcp` (OAuth)
-- **Claude:** Configuración → Conectores → Agregar conector personalizado, y pega la URL.
-- **ChatGPT o Muse:** sigue la [guía para conectar asistentes](https://github.com/mduarteg/vencia-mcp/blob/main/docs/conectar-asistentes.md).
+- **Muse:** escribe en un chat «Agrega VencIA como conector personalizado. Servidor MCP: https://vencia.mduarteg.dev/api/mcp, con OAuth». Si pide el **Identificador del cliente**, pega `vencia_client_WTVbsWPVqdt4w_u_-U_UipPRc1EpLB7y`.
+- **Otros asistentes:** VencIA usa MCP y OAuth estándar, pero solo lo probamos con Muse. Los pasos para Claude y ChatGPT están en la [guía](https://github.com/mduarteg/vencia-mcp/blob/main/docs/conectar-asistentes.md).
 
 Cuando se abra VencIA, entra como `jurado` y toca **Permitir**.
 

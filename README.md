@@ -2,10 +2,11 @@
 
 *Lo que te deben, al día.*
 
-VencIA es el libro de trabajos de un negocio que **cobra anticipo, recibe abonos libres y cobra el saldo al entregar**: talleres, imprentas, sastres, pastelerías, paleterías con apartados de evento. Se opera desde el chat de un asistente de IA (Muse, Claude, ChatGPT) por **MCP**, y el dinero entra por **CoDi** con la API de [pey](https://docs.pey.mx).
+VencIA es el libro de trabajos de un negocio que **cobra anticipo, recibe abonos libres y cobra el saldo al entregar**: talleres, imprentas, sastres, pastelerías, paleterías con apartados de evento. Se opera desde el chat de **Muse** por **MCP**, y el dinero entra por **CoDi** con la API de [pey](https://docs.pey.mx).
 
 - **Demo pública:** https://vencia.mduarteg.dev
-- **Servidor MCP:** `https://vencia.mduarteg.dev/api/mcp` (OAuth 2.1 con registro dinámico)
+- **Video (1:27):** https://youtu.be/GeHj2sgozZs
+- **Servidor MCP:** `https://vencia.mduarteg.dev/api/mcp` (OAuth 2.1 con registro dinámico). Probado con Muse; otros asistentes compatibles con MCP podrían conectarse.
 
 ## Cómo funciona
 
@@ -39,7 +40,7 @@ Para conectar un asistente, sigue la [guía](docs/conectar-asistentes.md).
 ## Arquitectura
 
 ```
-Muse / Claude / ChatGPT ──MCP + OAuth──▶ /api/mcp ──┐
+Muse ────────────────────MCP + OAuth──▶ /api/mcp ──┐
 Dueño ──▶ /aprobar/<código> (sesión) ────────────────┤      ┌──────────┐
 Cliente ──▶ /t/<token> ◀── polling /api/trabajos ────┼─────▶│ Postgres │
 pey ──webhook firmado──▶ /api/pey/webhook ───────────┘      └──────────┘

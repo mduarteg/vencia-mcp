@@ -13,7 +13,7 @@ VencIA reutiliza código de **MAE Virtual**, un proyecto anterior del mismo auto
 | `src/lib/oauth/clients.ts` | `src/lib/connectors/oauth/{clients,client-auth}.ts` | Registro dinámico de clientes públicos. Se quitaron los clientes estáticos, los secretos y la detección de proveedor. |
 | `src/lib/oauth/tokens.ts` | `src/lib/connectors/oauth/{codes,tokens,grants}.ts` | Códigos de un solo uso y tokens guardados como hash, con rotación del refresh y revocación por familia. No hay tabla de grants. |
 | `src/lib/oauth/{pkce,redirect-uri,cors,errors,request-params,metadata}.ts` | `src/lib/connectors/oauth/` (mismos nombres) | Casi sin cambios. La metadata sale de `PUBLIC_BASE_URL`. |
-| `src/lib/oauth/handlers.ts` y `src/app/api/oauth/*` | `src/app/api/conectores/oauth/{registro,token,revocar,metadata}/route.ts` | Mismos endpoints, con rutas en inglés y todavía sin rate limit. |
+| `src/lib/oauth/handlers.ts` y `src/app/api/oauth/*` | `src/app/api/conectores/oauth/{registro,token,revocar,metadata}/route.ts` | Mismos endpoints, con rutas en inglés y rate limit en memoria por IP. |
 
 Escrito desde cero para VencIA: el libro de pagos, el cliente de pey, el webhook, el servicio de trabajos, las aprobaciones (`/aprobar/[code]`), el inicio de sesión del dueño y del jurado, y las herramientas MCP.
 
